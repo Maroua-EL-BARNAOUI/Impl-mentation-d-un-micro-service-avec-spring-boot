@@ -1,0 +1,231 @@
+{
+  "info": {
+    "name": "Bank Account Service - Tests REST",
+    "description": "Démarrer le micro-service, puis lancer les requêtes dans l’ordre. La création renseigne accountId pour les requêtes suivantes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "accountId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Créer un compte",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('accountId', '');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "if (pm.response.code === 201) {",
+              "    const compte = pm.response.json();",
+              "    pm.test('Le compte créé contient un identifiant, une date et les valeurs envoyées', function () {",
+              "        pm.expect(compte.id).to.be.a('string').and.not.be.empty;",
+              "        pm.expect(compte.createdAt).to.be.a('string').and.not.be.empty;",
+              "        pm.expect(compte).to.include(JSON.parse(pm.request.body.raw));",
+              "    });",
+              "    if (typeof compte.id === 'string' && compte.id.length > 0) {",
+              "        pm.collectionVariables.set('accountId', compte.id);",
+              "    }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/bankAccounts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"balance\": 1500,\n  \"currency\": \"MAD\",\n  \"type\": \"CURRENT_ACCOUNT\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Lister les comptes",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('La liste contient le compte créé', function () {",
+              "    const comptes = pm.response.json();",
+              "    const id = pm.collectionVariables.get('accountId');",
+              "    pm.expect(comptes).to.be.an('array');",
+              "    pm.expect(comptes.some(compte => compte.id === id)).to.be.true;",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/bankAccounts"
+      }
+    },
+    {
+      "name": "Consulter le compte créé",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Le compte correspondant à l’identifiant est renvoyé', function () {",
+              "    pm.expect(pm.response.json().id).to.equal(pm.collectionVariables.get('accountId'));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/bankAccounts/{{accountId}}"
+      }
+    },
+    {
+      "name": "Modifier le compte",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Le compte renvoyé contient les nouvelles valeurs', function () {",
+              "    const compte = pm.response.json();",
+              "    pm.expect(compte.id).to.equal(pm.collectionVariables.get('accountId'));",
+              "    pm.expect(compte).to.include(JSON.parse(pm.request.body.raw));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/bankAccounts/{{accountId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"balance\": 2250,\n  \"currency\": \"MAD\",\n  \"type\": \"SAVING_ACCOUNT\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Relire le compte modifié",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Les modifications sont visibles après relecture', function () {",
+              "    pm.expect(pm.response.json()).to.include({\"balance\":2250,\"currency\":\"MAD\",\"type\":\"SAVING_ACCOUNT\"});",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/bankAccounts/{{accountId}}"
+      }
+    },
+    {
+      "name": "Supprimer le compte",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 204\", function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/bankAccounts/{{accountId}}"
+      }
+    },
+    {
+      "name": "Vérifier que le compte est introuvable",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/bankAccounts/{{accountId}}"
+      }
+    }
+  ]
+}
